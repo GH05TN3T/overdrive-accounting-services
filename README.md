@@ -1,6 +1,6 @@
 # Overdrive Accounting Services
 
-React/Vite website with Cloudflare Worker APIs, D1 appointments, R2 client documents, and Cloudflare Access workspaces.
+React/Vite website with Cloudflare Worker APIs, D1 appointments, R2 client documents, and a credential-protected admin workspace.
 
 ## Local development
 
@@ -19,70 +19,40 @@ npx wrangler dev
 
 ## Cloudflare setup
 
-1. Create a D1 database:
+The D1 database and R2 bucket are both named `overdrive` and are already bound in `wrangler.jsonc`. Keep public access to the R2 bucket disabled.
+
+1. Create the tables. For a new, empty database:
 
 ```bash
-npx wrangler d1 create overdrive-accounting
-npx wrangler r2 bucket create overdrive-client-documents
+npx wrangler d1 execute overdrive --remote --file=cloudflare/schema.sql
 ```
 
-2. Add the D1 `database_id` and R2 bucket binding from `cloudflare/wrangler.bindings.example.jsonc` to `wrangler.jsonc`.
-3. Create the tables remotely:
+For the existing database, apply only the sessions migration (required before anyone can sign in):
 
 ```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/schema.sql
+npx wrangler d1 execute overdrive --remote --file=cloudflare/migrations/0007_security_sessions.sql
 ```
 
-If the database already exists, also add the meeting fields:
+2. Set `ADMIN_EMAILS` in `wrangler.jsonc` to the email addresses allowed into the admin workspace.
+3. Set the secrets. Never commit these values:
 
 ```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0002_meeting_fields.sql
-```
-
-4. Set `ADMIN_EMAILS` in `wrangler.jsonc` to the email addresses allowed into the admin workspace.
-5. Set the admin secrets. Do not commit these values:
-
-```bash
-npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put ADMIN_SESSION_SECRET
-```
-
-6. Remove any Cloudflare Access applications protecting `/admin*`, `/api/admin/*`, `/portal*`, and `/api/client/*`; admin and client workspaces use Worker credential sessions.
-7. Create a Cloudflare Turnstile widget for the site hostname. Add its public site key as the Cloudflare build variable `VITE_TURNSTILE_SITE_KEY`, then add the secret key:
-
-```bash
+npx wrangler secret put ADMIN_PASSWORD        # 12+ characters, unique to this site
+npx wrangler secret put ADMIN_SESSION_SECRET  # 32+ random characters
 npx wrangler secret put TURNSTILE_SECRET_KEY
-```
-
-8. Set up client email:
-
-```bash
 npx wrangler secret put RESEND_API_KEY
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0003_client_messaging.sql
 ```
 
-9. Enable client accounts:
+4. Create a Cloudflare Turnstile widget for the site hostname and add its public site key as the build variable `VITE_TURNSTILE_SITE_KEY`.
+5. Build and deploy:
 
 ```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0004_client_accounts.sql
-npx wrangler secret put CLIENT_SESSION_SECRET
+pnpm install --frozen-lockfile
+pnpm build
+npx wrangler deploy
 ```
 
-10. Enable prepared client documents:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0005_document_publishing.sql
-```
-
-Admins can upload tax, payroll, accounting, or other files as drafts and publish them from `/admin`. Clients only see published files in `/portal`.
-
-11. Enable the client CRM checklist data:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0006_client_crm.sql
-```
-
-The public Client portal link points to the existing SecureFilePro portal. The internal CRM tools remain available to staff under `/admin`.
+The built-in client portal API (`/api/client/*`) is disabled: the public Client portal link points to SecureFilePro. Do not set `CLIENT_PORTAL_ENABLED=true` without first adding email verification. Self-registration stays blocked either way.
 
 Blog articles are stored in `src/data/blogContent.json` and rendered inside the demo. To refresh the local snapshot from the original published content, run `node scripts/sync-blog.mjs` before committing; the deployed site does not request the original site at runtime.
 
@@ -92,11 +62,16 @@ The public appointment form writes to D1. Client documents are stored in the pri
 
 ## Security controls
 
-- Turnstile is fail-closed in production when `TURNSTILE_SECRET_KEY` is missing.
-- Worker rejects cross-origin state-changing API requests.
-- Uploads are limited to approved document extensions and 25 MB.
-- Private document responses use no-cache and `nosniff` headers.
-- Add Cloudflare Rate Limiting rules for `/api/admin/login`, `/api/client/login`, `/api/client/register`, and `/api/appointments`.
+- Admin sessions are random tokens stored hashed in D1, expire after 8 hours, and are revoked on sign-out or when the admin password or session secret changes.
+- Rate limits are enforced by the Worker (`ratelimits` in `wrangler.jsonc`): 5 sign-ins, 5 form submissions, and 120 API requests per minute per IP.
+- Turnstile and rate limiting fail closed in production when their configuration is missing.
+- State-changing requests must come from the same origin.
+- All input is validated and length limited. Internal error details are only written to the logs.
+- Uploads are limited to approved document types and 25 MB. The server checks file signatures and decides the content type.
+- Every response carries a Content Security Policy and related security headers.
+- Inbound email senders are not verified: confirm unexpected requests through another channel.
+- Uploaded files are not scanned for malware. Open Office and CSV files with macros and external content disabled.
+- Recommended extra layer: protect `/admin*` and `/api/admin/*` with Cloudflare Access and multi-factor authentication.
 
 ## Cloudflare Pages
 

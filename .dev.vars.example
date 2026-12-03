@@ -1,4 +1,7 @@
 ADMIN_EMAILS=Info@OverdriveAccountingServices.com
+# At least 12 characters.
 ADMIN_PASSWORD=replace-with-a-local-password
+# At least 32 random characters.
 ADMIN_SESSION_SECRET=replace-with-a-long-random-string
+RESEND_API_KEY=replace-with-your-resend-key
 TURNSTILE_SECRET_KEY=replace-with-your-turnstile-secret

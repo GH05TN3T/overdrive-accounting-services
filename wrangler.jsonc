@@ -6,8 +6,17 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Every request goes through the Worker so security headers and API routes always apply.
+    "run_worker_first": true
   },
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "ratelimits": [
+    { "name": "API_LIMITER", "namespace_id": "74101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LOGIN_LIMITER", "namespace_id": "74102", "simple": { "limit": 5, "period": 60 } },
+    { "name": "FORM_LIMITER", "namespace_id": "74103", "simple": { "limit": 5, "period": 60 } }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
