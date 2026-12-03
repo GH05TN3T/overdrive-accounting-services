@@ -34,7 +34,9 @@ export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
       document.head.appendChild(script)
     }
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [onToken])
 
   // A Turnstile token works only once: request a new one after a failed submission.
