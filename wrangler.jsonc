@@ -1,5 +1,5 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "overdrive-accounting-services",
   "main": "worker/index.js",
   "compatibility_date": "2026-09-21",
@@ -22,8 +22,12 @@
     }
   ],
   "vars": {
-    "ADMIN_EMAIL": "cyborgjedi@outlook.com",
-    "ADMIN_EMAILS": "Info@OverdriveAccountingServices.com,cyborgjedi@outlook.com",
-    "EMAIL_FROM": "Info@demo.cyborgjedi.com"
+    "ADMIN_EMAIL": "info@overdriveaccountingservices.com",
+    "ADMIN_EMAILS": "Info@OverdriveAccountingServices.com,",
+    "EMAIL_FROM": "Info@overdriveaccountingservices.com",
+    "EMAIL_FROM_NAME": "Overdrive Accounting Services",
+    "EMAIL_HOST": "smtp.office365.com",
+    "EMAIL_PORT": "587",
+    "EMAIL_USER": "info@overdriveaccountingservices.com"
   }
 }
