@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAADcELGEYPp_pLmF'
 
-export default function TurnstileWidget({ onToken }) {
+export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
   const container = useRef(null)
   const widget = useRef(null)
 
@@ -34,8 +34,17 @@ export default function TurnstileWidget({ onToken }) {
       document.head.appendChild(script)
     }
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [onToken])
+
+  // A Turnstile token works only once: request a new one after a failed submission.
+  useEffect(() => {
+    if (!resetSignal || widget.current === null || !window.turnstile) return
+    window.turnstile.reset(widget.current)
+    onToken('')
+  }, [resetSignal, onToken])
 
   if (!siteKey) return null
   return <div className="turnstile-widget" ref={container} />

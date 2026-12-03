@@ -1,107 +1,80 @@
 # Overdrive Accounting Services
 
-React/Vite website with Cloudflare Worker APIs, D1 appointments, R2 client documents, and Cloudflare Access workspaces.
+React/Vite website served by a Cloudflare Worker, with D1 for appointments and messages, R2 for client documents, and a credential-protected admin workspace at `/admin`.
+
+## Project structure
+
+```
+src/
+  main.jsx            Route selection
+  pages/              One file per page
+  components/         Shared pieces; admin/ and portal/ hold workspace components
+  data/               Site content (services, team, FAQ, insights, blog snapshot)
+  config/             Site-wide constants
+  lib/                API and blog helpers
+  styles/             Stylesheets
+worker/
+  index.js            Entry point: HTTP and inbound email
+  config.js           Shared constants
+  routes/             Public, admin and client API routes
+  services/           Authentication, records, documents and mail
+  lib/                HTTP, validation, sessions, crypto, files and Turnstile
+cloudflare/           D1 schema and migrations
+public/               Static files and images
+tests/                Security and asset tests
+docs/                 Deployment guide
+```
 
 ## Local development
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev          # front end only
 ```
 
-For local Worker/API development, copy `.dev.vars.example` to `.dev.vars` and run:
+For the full site with the API, copy `.dev.vars.example` to `.dev.vars`, fill it in, then:
 
 ```bash
-npx wrangler dev
+pnpm db:local     # create the local database tables
+pnpm dev:worker   # build and run the Worker locally
 ```
 
-`.dev.vars` is ignored by Git. Production deployments use Cloudflare Runtime secrets instead of a project `.env` file.
+`.dev.vars` is ignored by Git.
 
-## Cloudflare setup
-
-1. Create a D1 database:
+## Checks
 
 ```bash
-npx wrangler d1 create overdrive-accounting
-npx wrangler r2 bucket create overdrive-client-documents
+pnpm check        # lint, formatting, build and tests
+pnpm format       # apply formatting
 ```
 
-2. Add the D1 `database_id` and R2 bucket binding from `cloudflare/wrangler.bindings.example.jsonc` to `wrangler.jsonc`.
-3. Create the tables remotely:
+The tests run the Worker locally with a temporary database. They never contact your Cloudflare account and never send email.
 
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/schema.sql
-```
+## Deployment
 
-If the database already exists, also add the meeting fields:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0002_meeting_fields.sql
-```
-
-4. Set `ADMIN_EMAILS` in `wrangler.jsonc` to the email addresses allowed into the admin workspace.
-5. Set the admin secrets. Do not commit these values:
-
-```bash
-npx wrangler secret put ADMIN_PASSWORD
-npx wrangler secret put ADMIN_SESSION_SECRET
-```
-
-6. Remove any Cloudflare Access applications protecting `/admin*`, `/api/admin/*`, `/portal*`, and `/api/client/*`; admin and client workspaces use Worker credential sessions.
-7. Create a Cloudflare Turnstile widget for the site hostname. Add its public site key as the Cloudflare build variable `VITE_TURNSTILE_SITE_KEY`, then add the secret key:
-
-```bash
-npx wrangler secret put TURNSTILE_SECRET_KEY
-```
-
-8. Set up client email:
-
-```bash
-npx wrangler secret put RESEND_API_KEY
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0003_client_messaging.sql
-```
-
-9. Enable client accounts:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0004_client_accounts.sql
-npx wrangler secret put CLIENT_SESSION_SECRET
-```
-
-10. Enable prepared client documents:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0005_document_publishing.sql
-```
-
-Admins can upload tax, payroll, accounting, or other files as drafts and publish them from `/admin`. Clients only see published files in `/portal`.
-
-11. Enable the client CRM checklist data:
-
-```bash
-npx wrangler d1 execute overdrive-accounting --remote --file=cloudflare/migrations/0006_client_crm.sql
-```
-
-The public Client portal link points to the existing SecureFilePro portal. The internal CRM tools remain available to staff under `/admin`.
-
-Blog articles are stored in `src/data/blogContent.json` and rendered inside the demo. To refresh the local snapshot from the original published content, run `node scripts/sync-blog.mjs` before committing; the deployed site does not request the original site at runtime.
-
-Verify the domain in Resend and create a Cloudflare Email Routing rule for `Info@OverdriveAccountingServices.com` that sends to this Worker. Incoming messages are stored in D1 and appear under **Clients & inbox**. Outbound messages are sent through Resend.
-
-The public appointment form writes to D1. Client documents are stored in the private R2 bucket. Staff use `/admin` to review appointments, change status, and manage documents. The dashboard polls for updates every 30 seconds and also has a manual refresh action.
+Follow [docs/deployment.md](docs/deployment.md).
 
 ## Security controls
 
-- Turnstile is fail-closed in production when `TURNSTILE_SECRET_KEY` is missing.
-- Worker rejects cross-origin state-changing API requests.
-- Uploads are limited to approved document extensions and 25 MB.
-- Private document responses use no-cache and `nosniff` headers.
-- Add Cloudflare Rate Limiting rules for `/api/admin/login`, `/api/client/login`, `/api/client/register`, and `/api/appointments`.
+- Admin sessions are random tokens stored hashed in D1, expire after 8 hours, and are revoked on sign-out or when the admin password or session secret changes.
+- Rate limits are enforced by the Worker (`ratelimits` in `wrangler.jsonc`): 5 sign-ins, 5 form submissions, and 120 API requests per minute per IP.
+- Turnstile and rate limiting fail closed in production when their configuration is missing.
+- State-changing requests must come from the same origin.
+- All input is validated and length limited. Internal error details are only written to the logs.
+- Uploads are limited to approved document types and 25 MB. The server checks file signatures and decides the content type.
+- Every response carries a Content Security Policy and related security headers. Images are served from this site only.
+- The built-in client portal API (`/api/client/*`) is disabled: the public Client portal link points to SecureFilePro. Do not set `CLIENT_PORTAL_ENABLED=true` without first adding email verification. Self-registration stays blocked either way.
 
-## Cloudflare Pages
+Known limits:
 
-- Build command: `pnpm build`
-- Output directory: `dist`
-- Production branch: `main`
-- Deploy command: `npx wrangler deploy`
-- Build variable: `VITE_TURNSTILE_SITE_KEY`
+- Inbound email senders are not verified: confirm unexpected requests through another channel.
+- Uploaded files are not scanned for malware. Open Office and CSV files with macros and external content disabled.
+- The admin workspace uses a single password. Protect `/admin*` and `/api/admin/*` with Cloudflare Access and multi-factor authentication.
+
+## Email
+
+Verify the domain in Resend and create a Cloudflare Email Routing rule for `Info@OverdriveAccountingServices.com` that sends to this Worker. Incoming messages are stored in D1 and appear under **Clients & inbox**. Outbound messages are sent through Resend.
+
+## Blog content
+
+Articles are stored in `src/data/blogContent.json` and their images in `public/images`. To refresh both from the original WordPress site, run `node scripts/sync-blog.mjs`. Once the main domain points to the Worker, set `BLOG_SOURCE` to wherever WordPress is still reachable.

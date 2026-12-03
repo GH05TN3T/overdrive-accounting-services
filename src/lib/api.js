@@ -7,8 +7,8 @@ export async function apiRequest(path, options = {}) {
     },
   })
 
-  let payload = {}
-  try { payload = await response.json() } catch { payload = {} }
+  // Some error responses have no JSON body.
+  const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
     const error = new Error(payload.error || `Request failed with status ${response.status}`)
     error.status = response.status

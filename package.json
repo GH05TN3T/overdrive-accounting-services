@@ -6,15 +6,38 @@
   "packageManager": "pnpm@8.15.9",
   "scripts": {
     "dev": "vite",
+    "dev:worker": "vite build && wrangler dev",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vite build && node --test \"tests/**/*.test.mjs\"",
+    "check": "pnpm lint && pnpm format:check && pnpm test",
+    "db:local": "wrangler d1 execute overdrive --local --file=cloudflare/schema.sql",
+    "db:migrate:remote": "wrangler d1 execute overdrive --remote --file=cloudflare/migrations/0007_security_sessions.sql",
+    "deploy": "pnpm check && wrangler deploy"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "lucide-react": "latest",
-    "postal-mime": "^3.0.0",
-    "react": "latest",
-    "react-dom": "latest",
-    "vite": "latest"
+    "dompurify": "3.5.1",
+    "lucide-react": "1.47.0",
+    "postal-mime": "4.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "vite": "8.4.1",
+    "wrangler": "4.170.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "ws@>=8.0.0 <8.23.0": "8.23.1"
+    }
   }
 }

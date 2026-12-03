@@ -69,6 +69,15 @@ CREATE TABLE IF NOT EXISTS tax_tasks (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('admin', 'client')),
+  email TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS appointments_date_idx ON appointments(appointment_date);
 CREATE INDEX IF NOT EXISTS documents_client_idx ON documents(client_email);
 CREATE INDEX IF NOT EXISTS email_messages_client_idx ON email_messages(client_email, created_at);
