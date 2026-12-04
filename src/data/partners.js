@@ -6,7 +6,6 @@ export const partnerLogos = [
   { name: 'Palm Home', image: '/images/Logo_PalmHome.jpg' },
   { name: 'Alyx Cassel', image: '/images/Logo_Alyx.jpg' },
   { name: 'Hyped Goods', image: '/images/Logo_HypedGoods.jpg' },
-  { name: 'Killer Coffee', image: '/images/Logo_KillerCoffee.jpg' },
   { name: 'Tail Feather', image: '/images/TAIL-FEATHER-LOGO-1-1-300x300.png' },
   { name: 'Black and Red', image: '/images/black-and-red-245x300.jpg' },
   { name: 'Insight', image: '/images/Insight-logo-289x300.png' },
