@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 // Public site key of the Turnstile widget. The matching secret key is a Worker secret and never belongs in the code.
 const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGf9K1ZTNnEeB8sZ'
 
-export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
+export default function TurnstileWidget({ action, onToken, resetSignal = 0 }) {
   const container = useRef(null)
   const widget = useRef(null)
 
@@ -15,6 +15,7 @@ export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
       if (cancelled || !window.turnstile || !container.current || widget.current !== null) return
       widget.current = window.turnstile.render(container.current, {
         sitekey: siteKey,
+        action,
         callback: (token) => onToken(token),
         'expired-callback': () => onToken(''),
         'error-callback': () => onToken(''),
@@ -37,8 +38,10 @@ export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
 
     return () => {
       cancelled = true
+      if (widget.current !== null && window.turnstile) window.turnstile.remove(widget.current)
+      widget.current = null
     }
-  }, [onToken])
+  }, [action, onToken])
 
   // A Turnstile token works only once: request a new one after a failed submission.
   useEffect(() => {

@@ -29,6 +29,8 @@
   "vars": {
     // Comma separated list of addresses allowed into /admin.
     "ADMIN_EMAILS": "info@overdriveaccountingservices.com",
+    // Hostnames whose Turnstile tokens are accepted. Add any other hostname that serves the forms.
+    "TURNSTILE_HOSTNAMES": "overdriveaccountingservices.com",
     // Sender used for outgoing mail through Resend.
     "EMAIL_FROM": "Info@overdriveaccountingservices.com",
     "EMAIL_FROM_NAME": "Overdrive Accounting Services",

@@ -24,7 +24,7 @@ export async function handleAdminApi(request, env, url) {
     if (!adminConfigIsStrong(env))
       throw new HttpError(503, 'Admin sign-in needs an ADMIN_PASSWORD of 12+ characters and an ADMIN_SESSION_SECRET of 32+ characters.')
     const body = await readJson(request)
-    await requireTurnstile(request, env, body.turnstile_token)
+    await requireTurnstile(request, env, body.turnstile_token, 'admin_login')
     const email = normalizeEmail(body.email)
     const passwordMatches = await safeEqual(typeof body.password === 'string' ? body.password : '', env.ADMIN_PASSWORD)
     if (!adminEmails(env).includes(email) || !passwordMatches) {

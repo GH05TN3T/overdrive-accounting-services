@@ -105,7 +105,7 @@ export default function AppointmentForm() {
           maxLength="2000"
         />
       </div>
-      <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+      <TurnstileWidget action="appointment" onToken={setTurnstileToken} resetSignal={turnstileReset} />
       {state.error && <p className="form-error">{state.error}</p>}
       <button className="button button-accent" disabled={state.loading} type="submit">
         {state.loading ? (

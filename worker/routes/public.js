@@ -9,7 +9,7 @@ export async function createAppointment(request, env) {
   requireDatabase(env)
   await enforceRateLimit(request, env, 'FORM_LIMITER', `appointment:${clientIp(request)}`)
   const body = await readJson(request)
-  await requireTurnstile(request, env, body.turnstile_token)
+  await requireTurnstile(request, env, body.turnstile_token, 'appointment')
   const name = textField(body.name, 'Name', { max: 120, required: true })
   const email = emailField(body.email)
   const business = textField(body.business, 'Business name', { max: 160 })

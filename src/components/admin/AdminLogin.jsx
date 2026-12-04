@@ -26,7 +26,7 @@ export default function AdminLogin({ credentials, setCredentials, error, onSubmi
             required
           />
         </label>
-        <TurnstileWidget onToken={onToken} resetSignal={resetSignal} />
+        <TurnstileWidget action="admin_login" onToken={onToken} resetSignal={resetSignal} />
         {error && <p className="form-error">{error}</p>}
         <button className="button button-accent" type="submit">
           Sign in <ArrowUpRight size={16} />

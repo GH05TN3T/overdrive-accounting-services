@@ -78,7 +78,7 @@ export default function ClientPortal() {
             Password
             <input type="password" value={authForm.password} onChange={(event) => update('password', event.target.value)} required />
           </label>
-          <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+          <TurnstileWidget action="client_login" onToken={setTurnstileToken} resetSignal={turnstileReset} />
           {state.error && <p className="form-error">{state.error}</p>}
           <button className="button button-accent" type="submit">
             Sign in <ArrowUpRight size={16} />

@@ -57,7 +57,7 @@ R2 is not enabled yet, so its binding is commented out. Until it is restored, th
 
 - Protect `/admin*` and `/api/admin/*` with a Cloudflare Access application that requires multi-factor authentication.
 - Keep public access to the R2 bucket `overdrive` disabled.
-- Add every hostname that serves the site to the Turnstile widget.
+- Add every hostname that serves the site to the Turnstile widget and to `TURNSTILE_HOSTNAMES` in `wrangler.jsonc`.
 - Enable two-factor authentication on the Cloudflare and GitHub accounts.
 
 ## Production domain

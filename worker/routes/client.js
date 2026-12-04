@@ -23,7 +23,7 @@ export async function handleClientApi(request, env, url) {
   if (path === '/api/client/login' && method === 'POST') {
     await enforceRateLimit(request, env, 'LOGIN_LIMITER', `client:${clientIp(request)}`)
     const body = await readJson(request)
-    await requireTurnstile(request, env, body.turnstile_token)
+    await requireTurnstile(request, env, body.turnstile_token, 'client_login')
     const email = normalizeEmail(body.email)
     const password = typeof body.password === 'string' ? body.password.slice(0, 200) : ''
     const user = email ? await env.DB.prepare('SELECT email, password_hash FROM client_users WHERE email = ?').bind(email).first() : null
