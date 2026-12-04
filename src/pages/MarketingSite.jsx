@@ -220,7 +220,7 @@ export default function MarketingSite() {
                 <div className="service-content">
                   <h3>{service.title}</h3>
                   <span className="learn-more">
-                    Learn more <ArrowUpRight size={15} />
+                    Learn More <ArrowUpRight size={15} />
                   </span>
                 </div>
               </a>
