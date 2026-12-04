@@ -21,15 +21,11 @@
     {
       "binding": "DB",
       "database_name": "overdrive",
-      "database_id": "36cee0a4-cbdc-4f0f-9269-3c68edb0def1",
+      "database_id": "8fb49cc2-9d07-44cc-9a61-379f7b345df6",
     },
   ],
-  "r2_buckets": [
-    {
-      "binding": "DOCUMENTS",
-      "bucket_name": "overdrive",
-    },
-  ],
+  // Client documents need R2. Enable R2 in the dashboard, create the bucket, then restore this block.
+  // "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "overdrive" }],
   "vars": {
     // Comma separated list of addresses allowed into /admin.
     "ADMIN_EMAILS": "info@overdriveaccountingservices.com",

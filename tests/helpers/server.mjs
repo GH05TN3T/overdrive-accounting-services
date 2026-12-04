@@ -1,9 +1,10 @@
 // Starts the built Worker locally with a throwaway D1 database and R2 bucket. Nothing touches Cloudflare.
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { experimental_readRawConfig } from 'wrangler'
 
 const wrangler = join('node_modules', 'wrangler', 'bin', 'wrangler.js')
 const environment = { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' }
@@ -31,11 +32,27 @@ function stop(child) {
   }
 }
 
+// The deployed configuration, plus a local R2 bucket so document handling is tested even while R2 is not enabled.
+function testConfig(directory) {
+  const { rawConfig } = experimental_readRawConfig({ config: resolve('wrangler.jsonc') })
+  const config = {
+    ...rawConfig,
+    $schema: undefined,
+    main: resolve(rawConfig.main),
+    assets: { ...rawConfig.assets, directory: resolve(rawConfig.assets.directory) },
+    r2_buckets: [{ binding: 'DOCUMENTS', bucket_name: 'overdrive' }],
+  }
+  const path = join(directory, 'wrangler.json')
+  writeFileSync(path, JSON.stringify(config))
+  return path
+}
+
 export async function startWorker({ vars = {} } = {}) {
   const state = mkdtempSync(join(tmpdir(), 'overdrive-test-'))
+  const config = testConfig(state)
   execFileSync(
     process.execPath,
-    [wrangler, 'd1', 'execute', 'overdrive', '--local', '--persist-to', state, '--file', 'cloudflare/schema.sql'],
+    [wrangler, 'd1', 'execute', 'overdrive', '--config', config, '--local', '--persist-to', state, '--file', 'cloudflare/schema.sql'],
     {
       env: environment,
       stdio: 'ignore',
@@ -55,6 +72,8 @@ export async function startWorker({ vars = {} } = {}) {
   const args = [
     wrangler,
     'dev',
+    '--config',
+    config,
     '--local',
     '--port',
     String(port),

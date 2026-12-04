@@ -1,6 +1,14 @@
 # Deployment
 
-The D1 database and R2 bucket are both named `overdrive` and are already bound in `wrangler.jsonc`.
+The D1 database is named `overdrive` and is bound in `wrangler.jsonc`.
+
+## Client documents (R2 pending)
+
+R2 is not enabled yet, so its binding is commented out. Until it is restored, the site, appointments and messages work, but documents cannot be uploaded or downloaded.
+
+1. Enable R2 in the Cloudflare dashboard.
+2. Create the bucket: `pnpm exec wrangler r2 bucket create overdrive`. Keep public access disabled.
+3. Uncomment `r2_buckets` in `wrangler.jsonc`, then commit and deploy.
 
 ## First deployment
 

@@ -56,7 +56,7 @@ export default function AdminDashboard() {
     if (manual) setRefreshing(true)
     try {
       const currentSession = await apiRequest('/api/admin/session')
-      const configured = currentSession.configured?.database && currentSession.configured?.documents
+      const configured = currentSession.configured?.database
       setSession(currentSession)
       setState((current) => ({ loading: false, error: manual ? '' : current.error, configured }))
       if (!configured || !currentSession.authenticated || !currentSession.isAdmin) return
