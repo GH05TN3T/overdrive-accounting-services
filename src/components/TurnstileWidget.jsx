@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAADcELGEYPp_pLmF'
+// Public site key of the Turnstile widget. The matching secret key is a Worker secret and never belongs in the code.
+const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAAGf9K1ZTNnEeB8sZ'
 
 export default function TurnstileWidget({ onToken, resetSignal = 0 }) {
   const container = useRef(null)
