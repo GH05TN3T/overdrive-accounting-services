@@ -18,12 +18,6 @@ export const leadership = [
     image: '/images/Karla-Gonzalez-1.png',
   },
   {
-    name: 'Shaun Hodo',
-    role: 'In House Counsel',
-    bio: 'In-house counsel with nearly 10 years of experience advising a small business accounting firm. Well-versed in business law, including contracts, insurance, employment, and workers’ compensation. Experienced in contract review, legal risk management, negotiation, and general business matters. Provides strategic, practical legal guidance to protect the firm and support its continued growth.',
-    image: '/images/Shaun-Hodo-1.jpg',
-  },
-  {
     name: 'Edgar Rosario',
     role: 'IT Lead / Developer - Ghostnet',
     bio: 'Responsible for the website technology, deployment, security, and technical operations supporting Overdrive Accounting Services.',
